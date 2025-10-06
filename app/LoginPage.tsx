@@ -4,6 +4,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-nativ
 import { postRequest } from "./services/apiServices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Toast from "react-native-toast-message";
+import { requestLocationPermission } from "./services/permission";
 
 
 export default function LoginScreen() {
@@ -28,6 +29,7 @@ const handleLogin = async () => {
 
     await AsyncStorage.setItem("token", data.token);
 
+    await requestLocationPermission();
     router.replace("/(tabs)/HomeScreen");
   } catch (error: any) {
     alert(error.response?.data?.message || "Login failed");

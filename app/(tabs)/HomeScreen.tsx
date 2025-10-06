@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useCallback }  from "react";
 import {
   View,
   Text,
@@ -8,10 +8,15 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleProp, 
-  ViewStyle
+  ViewStyle,
+  RefreshControl
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
+import Constants from "expo-constants";
+
+const BASE_URL = Constants?.expoConfig?.extra?.BASE_URL;
+const videoUrl = `${BASE_URL}/api/video/stream/68d97d176cf6e4b732e15fff`;
 
 const { height, width } = Dimensions.get("window");
 
@@ -46,13 +51,35 @@ const topUsersData = [
   },
 ];
 
+
+
 export default function HomeScreen() {
+  const [refreshing, setRefreshing] = useState(false);
+  const [time, setTime] = useState(new Date().toLocaleTimeString());
+  const [isPlaying, setIsPlaying] = useState(false);
+  
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    // Simulate fetching new data
+    setTimeout(() => {
+      setTime(new Date().toLocaleTimeString());
+      setRefreshing(false);
+    }, 1000);
+  }, []);
+
   const firstRowHeight = (height / 2 - 20) / 2;
   const scrollCardWidth = width * 0.7; 
   const scrollCardHeight = firstRowHeight * 0.9;
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+     style={{ flex: 1, backgroundColor: "#f2f2f2" }}
+      contentContainerStyle={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 10 }}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+    >
       <View style={styles.cardsContainer}>
         {/* First row - 2 cards with image */}
         <View style={[styles.row, { marginBottom: 10, height: firstRowHeight }]}>
@@ -128,18 +155,77 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
 
-    <View style={{ marginTop: 20 }}>
-  <Text style={[styles.headerText, { marginBottom: 10 }]}>Featured Video</Text>
+        {/* Featured Video */}
+        <View style={{ marginTop: 20 }}>
+          <Text style={[styles.headerText, { marginBottom: 10 }]}>Animal's Video</Text>
+          <View
+            style={{
+              width: width * 0.95,
+              height: 200,
+              borderRadius: 15,
+              overflow: "hidden",
+              backgroundColor: "#000",
+            }}
+          >
+            {isPlaying ? (
+              <TouchableOpacity
+                style={{ flex: 1 }}
+                onPress={() => setIsPlaying(false)} // second tap goes back to thumbnail
+                activeOpacity={1}
+              >
+                <WebView
+                  key={time}
+                  source={{ uri: videoUrl }}
+                  style={{ flex: 1 }}
+                  allowsInlineMediaPlayback
+                  mediaPlaybackRequiresUserAction
+                />
 
-<View style={{ width: width * 0.9, height: 200, borderRadius: 15, overflow: "hidden" }}>
-  <WebView
-    source={{ uri: "http://192.168.158.226:6060/api/video/stream/68d97d176cf6e4b732e15fff" }}
-    style={{ flex: 1 }}
-    allowsInlineMediaPlayback
-    mediaPlaybackRequiresUserAction={false}
-  />
-</View>
-</View>
+                {/* Close/stop button overlay */}
+                <View
+                  style={{
+                    position: "absolute",
+                    top: 10,
+                    right: 10,
+                    width: 30,
+                    height: 30,
+                    borderRadius: 15,
+                    backgroundColor: "rgba(0,0,0,0.6)",
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text style={{ color: "#fff", fontSize: 18 }}>✕</Text>
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+                onPress={() => setIsPlaying(true)}
+              >
+                <Image
+                  source={require("../../assets/logo.png")}
+                  style={{ width: "100%", height: "100%" }}
+                  resizeMode="cover"
+                />
+
+                <View
+                  style={{
+                    position: "absolute",
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
+                    backgroundColor: "rgba(0,0,0,0.6)",
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text style={{ color: "#fff", fontSize: 24 }}>▶</Text>
+                </View>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
 
         {/* Top users section */}
         <View style={{ marginTop: 20 }}>
@@ -172,15 +258,16 @@ export default function HomeScreen() {
           ))}
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "flex-start",
-    alignItems: "center",
+    // justifyContent: "flex-start",
+    // alignItems: "center",
     backgroundColor: "#f2f2f2",
   },
   cardsContainer: {
